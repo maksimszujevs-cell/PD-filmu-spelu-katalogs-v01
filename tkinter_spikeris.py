@@ -7,6 +7,7 @@
 
 import tkinter as tk
 from tkinter import messagebox, ttk  # messagebox -> paziņojumi, ttk -> modernāki elementi
+import tkinter.font as tkfont
 
 # --- 1. SĀKOTNĒJIE TESTA DATI ---
 piemera_dati = [
@@ -79,6 +80,73 @@ def dzest_izveleto():
         atjaunot_sarakstu()
 
 
+def mainit_statusu():
+    """Pārslēdz izvēlētā ieraksta statusu starp 'Plānots' un 'Pabeigts'."""
+    iezimetais = saraksta_logs.curselection()
+
+    if not iezimetais:
+        messagebox.showwarning("Uzmanību", "Vispirms noklikšķini uz kāda ieraksta sarakstā!")
+        return
+
+    rindas_indekss = iezimetais[0]
+
+    if filtra_var.get():
+        redzamo_indeksi = [
+            indekss
+            for indekss, ieraksts in enumerate(piemera_dati)
+            if ieraksts["statuss"] == "Plānots"
+        ]
+        indekss = redzamo_indeksi[rindas_indekss]
+    else:
+        indekss = rindas_indekss
+
+    ieraksts = piemera_dati[indekss]
+    if ieraksts["statuss"] == "Plānots":
+        ieraksts["statuss"] = "Pabeigts"
+    else:
+        ieraksts["statuss"] = "Plānots"
+
+    atjaunot_sarakstu()
+
+
+def paradit_statistiku():
+    """Parāda kopējo filmu, spēļu un statusu skaitu katalogā."""
+    kopā_filmas = sum(1 for ieraksts in piemera_dati if ieraksts["tips"] == "Filma")
+    kopā_speles = sum(1 for ieraksts in piemera_dati if ieraksts["tips"] == "Spēle")
+    kopā_pabeigtas = sum(1 for ieraksts in piemera_dati if ieraksts["statuss"] == "Pabeigts")
+    kopā_planotas = sum(1 for ieraksts in piemera_dati if ieraksts["statuss"] == "Plānots")
+
+    pabeigtas_filmas = sum(
+        1 for ieraksts in piemera_dati
+        if ieraksts["tips"] == "Filma" and ieraksts["statuss"] == "Pabeigts"
+    )
+    planotas_filmas = sum(
+        1 for ieraksts in piemera_dati
+        if ieraksts["tips"] == "Filma" and ieraksts["statuss"] == "Plānots"
+    )
+    pabeigtas_speles = sum(
+        1 for ieraksts in piemera_dati
+        if ieraksts["tips"] == "Spēle" and ieraksts["statuss"] == "Pabeigts"
+    )
+    planotas_speles = sum(
+        1 for ieraksts in piemera_dati
+        if ieraksts["tips"] == "Spēle" and ieraksts["statuss"] == "Plānots"
+    )
+
+    teksts = (
+        f"Kopā ierakstu: {len(piemera_dati)}\n\n"
+        f"Filmas: {kopā_filmas}\n"
+        f"  Pabeigtas: {pabeigtas_filmas}\n"
+        f"  Plānotas: {planotas_filmas}\n\n"
+        f"Spēles: {kopā_speles}\n"
+        f"  Pabeigtas: {pabeigtas_speles}\n"
+        f"  Plānotas: {planotas_speles}\n\n"
+        f"Pabeigtas kopā: {kopā_pabeigtas}\n"
+        f"Plānotas kopā: {kopā_planotas}"
+    )
+    messagebox.showinfo("Kataloga statistika", teksts)
+
+
 def paradit_zinojumu(teksts):
     """Piemērs funkcijai ar parametru — šādu funkciju pogai piesaista ar lambda."""
     messagebox.showinfo("Lambda piemērs", teksts)
@@ -87,7 +155,13 @@ def paradit_zinojumu(teksts):
 # --- 3. GALVENĀ LOGA IESTATĪJUMI ---
 logs = tk.Tk()
 logs.title("Tkinter špikeris (interaktīvs paraugs)")
-logs.geometry("560x500")
+ekrana_platums = logs.winfo_screenwidth()
+ekrana_augstums = logs.winfo_screenheight()
+loga_platums = min(560, ekrana_platums - 40)
+loga_augstums = min(500, ekrana_augstums - 80)
+loga_x = max(0, (ekrana_platums - loga_platums) // 2)
+loga_y = max(0, (ekrana_augstums - loga_augstums) // 2)
+logs.geometry(f"{loga_platums}x{loga_augstums}+{loga_x}+{loga_y}")
 logs.configure(bg="#f0f4f8")      # Fona krāsa HEX formātā
 logs.resizable(False, False)      # Neļauj mainīt loga izmēru
 
@@ -155,11 +229,14 @@ filtra_keksis.pack(pady=4)
 
 
 # --- 7. SARAKSTS (Listbox) ---
+monospace_fonts = tkfont.Font(family="Courier New", size=10)
+saraksta_platums = max(30, min(62, (loga_platums - 24) // monospace_fonts.measure("0")))
+saraksta_augstums = max(2, min(9, (loga_augstums - 300) // 17))
 saraksta_logs = tk.Listbox(
     logs,
-    width=62,
-    height=9,
-    font=("Courier New", 10),
+    width=saraksta_platums,
+    height=saraksta_augstums,
+    font=monospace_fonts,
     selectbackground="#2b579a"
 )
 saraksta_logs.pack(pady=6)
@@ -178,7 +255,7 @@ tk.Button(
     font=("Arial", 10, "bold"),
     width=12,
     command=pievienot_ierakstu
-).grid(row=0, column=0, padx=6)
+).grid(row=0, column=0, padx=6, pady=3)
 
 tk.Button(
     pogu_ramis,
@@ -188,7 +265,27 @@ tk.Button(
     font=("Arial", 10, "bold"),
     width=14,
     command=dzest_izveleto
-).grid(row=0, column=1, padx=6)
+).grid(row=0, column=1, padx=6, pady=3)
+
+tk.Button(
+    pogu_ramis,
+    text="Mainīt statusu",
+    bg="#ef6c00",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    width=15,
+    command=mainit_statusu
+).grid(row=0, column=2, padx=6, pady=3)
+
+tk.Button(
+    pogu_ramis,
+    text="Statistika",
+    bg="#6a1b9a",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    width=12,
+    command=paradit_statistiku
+).grid(row=1, column=0, padx=6, pady=3)
 
 # Poga AR argumentu -> izmanto lambda!
 tk.Button(
@@ -199,7 +296,7 @@ tk.Button(
     font=("Arial", 10, "bold"),
     width=13,
     command=lambda: paradit_zinojumu("Šis teksts tika nodots funkcijai ar lambda!")
-).grid(row=0, column=2, padx=6)
+).grid(row=1, column=1, padx=6, pady=3)
 
 
 # --- 9. SĀKUMA IELĀDE UN LOGA PALAIŠANA ---
